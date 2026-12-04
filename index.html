@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Private Gemini AI</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 700px; margin: 2rem auto; padding: 0 1rem; background: #111; color: #eee; }
+    .controls { display: flex; gap: 10px; margin-bottom: 1rem; }
+    input, select, button { padding: 10px; border-radius: 6px; border: 1px solid #333; background: #222; color: #fff; }
+    input[type="password"] { flex: 1; }
+    #chat { height: 60vh; overflow-y: auto; border: 1px solid #333; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; background: #181818; }
+    .msg { margin-bottom: 1rem; line-height: 1.5; white-space: pre-wrap; }
+    .user { color: #60a5fa; font-weight: bold; }
+    .ai { color: #34d399; }
+    .input-row { display: flex; gap: 10px; }
+    #prompt { flex: 1; }
+    button { background: #2563eb; border: none; cursor: pointer; font-weight: bold; }
+    button:disabled { background: #555; }
+  </style>
+</head>
+<body>
+  <h2>Private Gemini AI</h2>
+  <div class="controls">
+    <input type="password" id="password" placeholder="Enter App Password" />
+    <select id="model">
+      <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
+      <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
+    </select>
+  </div>
+
+  <div id="chat"></div>
+
+  <div class="input-row">
+    <input type="text" id="prompt" placeholder="Ask something..." onkeydown="if(event.key==='Enter') sendMessage()" />
+    <button id="sendBtn" onclick="sendMessage()">Send</button>
+  </div>
+
+  <script>
+    let history = [];
+
+    async function sendMessage() {
+      const promptInput = document.getElementById('prompt');
+      const password = document.getElementById('password').value;
+      const model = document.getElementById('model').value;
+      const text = promptInput.value.trim();
+      if (!text) return;
+
+      appendMsg('You: ' + text, 'user');
+      promptInput.value = '';
+      document.getElementById('sendBtn').disabled = true;
+
+      history.push({ role: 'user', parts: [{ text }] });
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ history, password, model })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          appendMsg('Error: ' + data.error, 'ai');
+          history.pop();
+        } else {
+          appendMsg('AI: ' + data.reply, 'ai');
+          history.push({ role: 'model', parts: [{ text: data.reply }] });
+        }
+      } catch (err) {
+        appendMsg('Network error.', 'ai');
+        history.pop();
+      }
+      document.getElementById('sendBtn').disabled = false;
+    }
+
+    function appendMsg(text, cls) {
+      const chat = document.getElementById('chat');
+      const div = document.createElement('div');
+      div.className = 'msg ' + cls;
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+  </script>
+</body>
+</html>
