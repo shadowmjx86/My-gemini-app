@@ -51,3 +51,16 @@ export async function onRequestPost(context) {
     });
   }
 }
+if (!env.APP_PASSWORD) {
+  return new Response(JSON.stringify({ error: 'APP_PASSWORD is NOT loaded in Cloudflare!' }), {
+    status: 401,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+if (password.trim() !== env.APP_PASSWORD.trim()) {
+  return new Response(JSON.stringify({ error: 'Password did not match.' }), {
+    status: 401,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
